@@ -524,7 +524,7 @@ function VaultMarkdownEditor({
                 <CircleHelp size={16} />
               </button>
             </TooltipTrigger>
-            <TooltipContent>{VAULT_NAME} 使用帮助（自动保存；Cmd/Ctrl + S 可立即保存）</TooltipContent>
+            <TooltipContent>{VAULT_NAME} 使用帮助</TooltipContent>
           </Tooltip>
         </div>
         <div className="min-h-0 flex-1">
@@ -1335,7 +1335,7 @@ export function VaultView({ embedded = false, sessionId }: { embedded?: boolean;
             </section>
             <section>
               <p className="font-medium text-foreground">编辑与自动保存</p>
-              <p>输入停止 700ms 后会自动保存；按 Cmd/Ctrl + S 可立即保存。直接编辑标题并按 Enter 或移开焦点即可重命名笔记。</p>
+              <p>输入停止 700ms 后会自动保存。可在「设置 → 快捷键管理 → Markdown 编辑器」查看和修改立即保存的快捷键。直接编辑标题并按 Enter 或移开焦点即可重命名笔记。</p>
             </section>
           </div>
           <DialogFooter>

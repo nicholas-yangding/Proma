@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { iconButtonNoRingFocusClass } from '@/components/ui/icon-button-styles'
 import {
   DEFAULT_SHORTCUTS,
+  MARKDOWN_EDITOR_SHORTCUTS,
   SHORTCUT_CATEGORY_LABELS,
 } from '@/lib/shortcut-defaults'
 import type { ShortcutCategory } from '@/lib/shortcut-defaults'
@@ -32,7 +33,7 @@ interface ShortcutGuideItem {
   globalRegistration?: boolean | null
 }
 
-const CATEGORY_ORDER: ShortcutCategory[] = ['app', 'navigation', 'edit', 'global']
+const CATEGORY_ORDER: ShortcutCategory[] = ['app', 'navigation', 'edit', 'markdown-editor', 'global']
 
 const SHORTCUT_DISPLAY_ORDER: Record<ShortcutCategory, readonly string[]> = {
   app: [
@@ -62,6 +63,7 @@ const SHORTCUT_DISPLAY_ORDER: Record<ShortcutCategory, readonly string[]> = {
     'editor-bold',
     'editor-strikethrough',
   ],
+  'markdown-editor': Object.values(MARKDOWN_EDITOR_SHORTCUTS),
   global: ['quick-task', 'show-main-window', 'voice-dictation'],
 }
 
@@ -69,6 +71,7 @@ const CATEGORY_ICONS: Record<ShortcutCategory, React.ComponentType<{ className?:
   app: AppWindow,
   navigation: Compass,
   edit: PencilLine,
+  'markdown-editor': PencilLine,
   global: Globe2,
 }
 

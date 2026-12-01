@@ -83,7 +83,7 @@ import { GlobalShortcuts } from './components/shortcuts/GlobalShortcuts'
 import { VoiceDictationApp } from './components/voice-dictation/VoiceDictationApp'
 import { TabSwitcher } from './components/tabs/TabSwitcher'
 import { PromaLogo } from './lib/model-logo'
-import { initShortcutRegistry, updateShortcutOverrides } from './lib/shortcut-registry'
+import { updateShortcutOverrides } from './lib/shortcut-registry'
 import { triggerLegacyScratchPadMigration } from './lib/legacy-scratch-pad-migration'
 import { initializePerformanceMonitor } from './lib/performance-monitor'
 import { createUpdateReminderScheduler, type UpdateReminderScheduler } from './lib/update-reminder-scheduler'
@@ -477,19 +477,24 @@ function UpdaterInitializer(): null {
   return null
 }
 
-/**
- * 定时任务初始化组件
- *
- * 加载全部定时任务，并订阅主进程的变更事件（运行完成/状态变化）刷新列表。
- */
-function PlanningShortcutInitializer(): null {
+/** 独立编辑窗口获焦时重新读取主窗口可能已修改的快捷键。 */
+function StandaloneShortcutInitializer(): null {
   useEffect(() => {
-    initShortcutRegistry()
-    void window.electronAPI.getSettings().then((settings) => {
-      updateShortcutOverrides(settings.shortcutOverrides ?? {})
-    }).catch((error) => {
-      console.error('[任务/日程] 加载快捷键设置失败:', error)
-    })
+    let requestId = 0
+    const load = (): void => {
+      const currentRequest = ++requestId
+      void window.electronAPI.getSettings().then((settings) => {
+        if (currentRequest === requestId) updateShortcutOverrides(settings.shortcutOverrides ?? {})
+      }).catch((error: unknown) => {
+        if (currentRequest === requestId) console.error('[快捷键] 加载独立窗口设置失败:', error)
+      })
+    }
+    load()
+    window.addEventListener('focus', load)
+    return () => {
+      requestId += 1
+      window.removeEventListener('focus', load)
+    }
   }, [])
   return null
 }
@@ -1053,6 +1058,7 @@ if (isQuickTaskWindow) {
       <React.StrictMode>
         <ThemeInitializer />
         <MarkdownFontSizeInitializer />
+        <StandaloneShortcutInitializer />
         <DetachedPreviewApp />
         <Toaster position="top-right" offset={{ top: 58, right: 12 }} />
       </React.StrictMode>
@@ -1063,6 +1069,7 @@ if (isQuickTaskWindow) {
     ReactDOM.createRoot(document.getElementById('root')!).render(
       <React.StrictMode>
         <ThemeInitializer />
+        <StandaloneShortcutInitializer />
         <WorkspaceMemoryWindowApp />
         <Toaster position="top-right" offset={{ top: 58, right: 12 }} />
       </React.StrictMode>

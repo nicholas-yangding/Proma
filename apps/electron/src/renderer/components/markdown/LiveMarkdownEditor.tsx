@@ -4,6 +4,8 @@ import { Prec, RangeSetBuilder, StateEffect, StateField, type EditorState, type 
 import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, type DecorationSet } from '@codemirror/view'
 import ink, { type Instance } from 'ink-mde'
 import { cn } from '@/lib/utils'
+import { MARKDOWN_EDITOR_SHORTCUTS } from '@/lib/shortcut-defaults'
+import { matchesShortcut } from '@/lib/shortcut-registry'
 import {
   createLiveMarkdownBlockPreview,
   createLiveMarkdownFindController,
@@ -15,6 +17,7 @@ import {
   shouldRebuildMarkdownHeadingDecorations,
   shouldRebuildMarkdownSyntaxDecorations,
 } from './live-markdown-lifecycle'
+import { toggleMarkdownFormat } from './live-markdown-format'
 export type { LiveMarkdownFindOptions } from './LiveMarkdownPreview'
 
 export interface LiveMarkdownEditorHandle {
@@ -461,13 +464,24 @@ export const LiveMarkdownEditor = React.forwardRef<LiveMarkdownEditorHandle, Liv
         lists: true, readonly: readOnly, spellcheck: false, toolbar: false,
       },
       plugins: [
-        Prec.highest(keymap.of([{
-          key: 'Mod-s',
-          run: () => {
-            onSaveRef.current?.()
+        Prec.highest(EditorView.domEventHandlers({
+          keydown(event, view) {
+            if (readOnly || view.state.readOnly || view.composing || !view.hasFocus || event.target !== view.contentDOM) return false
+            if (matchesShortcut(MARKDOWN_EDITOR_SHORTCUTS.save, event) && onSaveRef.current) {
+              if (!event.repeat) onSaveRef.current()
+              return true
+            }
+            const format = matchesShortcut(MARKDOWN_EDITOR_SHORTCUTS.underline, event) ? 'underline'
+              : matchesShortcut(MARKDOWN_EDITOR_SHORTCUTS.strike, event) ? 'strike' : null
+            if (!format) return false
+            if (!event.repeat) {
+              const transaction = toggleMarkdownFormat(view.state, format)
+              if (transaction) view.dispatch(transaction)
+            }
             return true
           },
-        }, {
+        })),
+        Prec.highest(keymap.of([{
           key: 'Escape',
           run: () => {
             onCancelRef.current?.()

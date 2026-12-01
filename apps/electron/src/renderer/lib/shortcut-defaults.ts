@@ -8,7 +8,7 @@
 // ===== 类型定义 =====
 
 /** 快捷键分类 */
-export type ShortcutCategory = 'app' | 'edit' | 'navigation' | 'global'
+export type ShortcutCategory = 'app' | 'edit' | 'markdown-editor' | 'navigation' | 'global'
 
 /** 快捷键定义（不可变，内置于代码） */
 export interface ShortcutDefinition {
@@ -44,9 +44,16 @@ export type { ShortcutOverrides } from '../../types/settings'
 export const SHORTCUT_CATEGORY_LABELS: Record<ShortcutCategory, string> = {
   app: '应用',
   edit: '编辑',
+  'markdown-editor': 'Markdown 编辑器',
   navigation: '导航',
   global: '全局',
 }
+
+export const MARKDOWN_EDITOR_SHORTCUTS = {
+  save: 'markdown-editor-save',
+  underline: 'markdown-editor-underline',
+  strike: 'markdown-editor-strike',
+} as const
 
 // ===== 默认快捷键列表 =====
 
@@ -197,6 +204,31 @@ export const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     defaultMac: 'Cmd+Shift+B',
     defaultWin: 'Ctrl+Shift+B',
     category: 'app',
+  },
+
+  {
+    id: MARKDOWN_EDITOR_SHORTCUTS.save,
+    name: '保存 Markdown',
+    description: '立即保存当前编辑的笔记或 Markdown 文件',
+    defaultMac: 'Cmd+S',
+    defaultWin: 'Ctrl+S',
+    category: 'markdown-editor',
+  },
+  {
+    id: MARKDOWN_EDITOR_SHORTCUTS.underline,
+    name: '切换下划线',
+    description: '为选中的 Markdown 文字添加或移除下划线',
+    defaultMac: 'Cmd+U',
+    defaultWin: 'Ctrl+U',
+    category: 'markdown-editor',
+  },
+  {
+    id: MARKDOWN_EDITOR_SHORTCUTS.strike,
+    name: '切换删除线',
+    description: '为选中的 Markdown 文字添加或移除删除线',
+    defaultMac: 'Cmd+Shift+X',
+    defaultWin: 'Ctrl+Shift+X',
+    category: 'markdown-editor',
   },
 
   // 全局快捷键（由主进程 globalShortcut 注册，应用外也生效）

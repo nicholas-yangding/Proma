@@ -85,3 +85,4 @@ release-notes/                    版本发布日志
 - `apps/electron/package.json` 是桌面应用版本；`packages/*/package.json` 是各共享包版本；默认 Skill 改动还必须递增其 `SKILL.md` frontmatter 的 `version`。
 - 仅在功能行为、安装方式或用户流程发生变化时更新 README / tutorial / release notes；改文档前先取得用户授权。
 - 提交前检查 `git diff`，不要覆盖用户已有改动或提交无关文件。
+- 后续改动按本仓库要求完成相关验证，确认通过后合入 `self-maintain` 分支。

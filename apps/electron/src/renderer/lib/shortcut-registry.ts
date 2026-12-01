@@ -37,6 +37,7 @@ let currentOverrides: ShortcutOverrides = {}
 
 /** 是否已初始化 */
 let initialized = false
+let activeRecorders = 0
 
 // ===== 快捷键匹配 =====
 
@@ -47,6 +48,8 @@ interface ParsedAccelerator {
   alt: boolean
   key: string
 }
+
+type ShortcutKeyEvent = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'isComposing'>
 
 function normalizeKeyName(key: string): string {
   if (key === ' ') return 'space'
@@ -116,7 +119,7 @@ function parseAccelerator(accelerator: string): ParsedAccelerator {
  *
  * 严格匹配：确保修饰键精确对应，防止 Cmd+K 被 Cmd+Shift+K 误触
  */
-function matchesParsed(e: KeyboardEvent, parsed: ParsedAccelerator): boolean {
+function matchesParsed(e: ShortcutKeyEvent, parsed: ParsedAccelerator): boolean {
   // 修饰键匹配
   if (parsed.cmd !== e.metaKey) return false
   if (parsed.ctrl !== e.ctrlKey) return false
@@ -135,20 +138,21 @@ function matchesParsed(e: KeyboardEvent, parsed: ParsedAccelerator): boolean {
 // ===== 预计算加速器缓存 =====
 
 /** 缓存：shortcutId → ParsedAccelerator */
-let parsedCache = new Map<string, ParsedAccelerator>()
+let parsedCache = buildCache()
 
 /** 重建缓存（配置变更时调用） */
-function rebuildCache(): void {
-  parsedCache = new Map()
+function buildCache(): Map<string, ParsedAccelerator> {
+  const cache = new Map<string, ParsedAccelerator>()
   for (const def of DEFAULT_SHORTCUTS) {
     // 全局快捷键通常由主进程处理；声明本地回退的组合仍注册 keydown，
     // 以便系统拒绝全局注册时保留应用内行为。
     if (def.global && !def.localFallback) continue
     const accel = getActiveAccelerator(def.id)
     // 用户已禁用的快捷键不进入分发缓存
-    if (accel === null) continue
-    parsedCache.set(def.id, parseAccelerator(accel))
+    if (!accel) continue
+    cache.set(def.id, parseAccelerator(accel))
   }
+  return cache
 }
 
 // ===== 核心事件分发 =====
@@ -160,10 +164,12 @@ function rebuildCache(): void {
  */
 function dispatchShortcut(e: KeyboardEvent): void {
   // 忽略输入法组合过程
-  if (e.isComposing) return
+  if (e.isComposing || activeRecorders > 0) return
 
   for (const [id, parsed] of parsedCache) {
     if (matchesParsed(e, parsed)) {
+      // 正文编辑器只在自己的 CodeMirror 实例内接收这些按键。
+      if (SHORTCUT_MAP.get(id)?.category === 'markdown-editor') continue
       const handlerSet = handlers.get(id)
       if (handlerSet && handlerSet.size > 0) {
         e.preventDefault()
@@ -200,8 +206,19 @@ function dispatchShortcut(e: KeyboardEvent): void {
 export function initShortcutRegistry(): void {
   if (initialized) return
   initialized = true
-  rebuildCache()
   window.addEventListener('keydown', dispatchShortcut, true) // capture 阶段
+}
+
+/** 录制时保留按键事件给录制器，避免打开界面或触发其他应用内操作。 */
+export function suspendShortcutDispatch(): () => void {
+  activeRecorders += 1
+  return () => { activeRecorders -= 1 }
+}
+
+/** 供拥有独立焦点和事件优先级的编辑器检查当前绑定。 */
+export function matchesShortcut(id: string, event: ShortcutKeyEvent): boolean {
+  const parsed = parsedCache.get(id)
+  return activeRecorders === 0 && !event.isComposing && parsed !== undefined && matchesParsed(event, parsed)
 }
 
 /**
@@ -236,7 +253,7 @@ export function registerShortcut(
  */
 export function updateShortcutOverrides(overrides: ShortcutOverrides): void {
   currentOverrides = overrides
-  rebuildCache()
+  parsedCache = buildCache()
 }
 
 /**

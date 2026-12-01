@@ -30,6 +30,7 @@ import {
   getActiveAccelerator,
   getAcceleratorDisplay,
   checkConflict,
+  suspendShortcutDispatch,
   updateShortcutOverrides,
   isMac,
 } from '@/lib/shortcut-registry'
@@ -120,6 +121,7 @@ function ShortcutRecorder({
   // 录制模式下的按键捕获
   React.useEffect(() => {
     if (!recording) return
+    const resumeShortcuts = suspendShortcutDispatch()
 
     const handleKeyDown = (e: KeyboardEvent): void => {
       e.preventDefault()
@@ -173,6 +175,7 @@ function ShortcutRecorder({
     window.addEventListener('keydown', handleEsc, true)
     window.addEventListener('keyup', handleKeyUp, true)
     return () => {
+      resumeShortcuts()
       window.removeEventListener('keydown', handleKeyDown, true)
       window.removeEventListener('keydown', handleEsc, true)
       window.removeEventListener('keyup', handleKeyUp, true)
@@ -495,7 +498,7 @@ export function ShortcutSettings(): React.ReactElement {
   }, [sendWithCmdEnter, setSendWithCmdEnter])
 
   // 分类顺序
-  const categoryOrder: ShortcutCategory[] = ['app', 'navigation', 'edit', 'global']
+  const categoryOrder: ShortcutCategory[] = ['markdown-editor', 'app', 'navigation', 'edit', 'global']
 
   return (
     <div className="space-y-6">
